@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng ký</title>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 520px; margin: 40px auto; padding: 0 16px; }
+      input, button { width: 100%; padding: 10px; margin-top: 10px; }
+      .row { display: flex; gap: 10px; }
+      .row > div { flex: 1; }
+      .error { color: #b00020; margin-top: 10px; white-space: pre-wrap; }
+      .ok { color: #0a7a2f; margin-top: 10px; }
+      small { color: #666; display: block; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <h2>Đăng ký tài khoản</h2>
+
+    <div class="row">
+      <div>
+        <label>Email</label>
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+    </div>
+
+    <label>Mật khẩu</label>
+    <input id="password" type="password" placeholder="••••••••" autocomplete="new-password" />
+
+    <button id="btnRegister">Tạo tài khoản</button>
+
+    <div id="msg" class=""></div>
+    <small>
+      Sau khi đăng ký thành công, dữ liệu sẽ được ghi vào bảng <code>profiles</code> thông qua trigger ở DB.
+    </small>
+
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      const SUPABASE_URL = "https://llfwozeehsygkxfnajfo.supabase.co";
+      const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsZndvemVlaHN5Z2t4Zm5hamZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxMDcwNDQsImV4cCI6MjA5NzY4MzA0NH0.hdQDGAnlO6VAZxRDkXZYH3dZgsqaGO_Y5G8wRjSyfwQ";
+
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const emailEl = document.getElementById("email");
+      const passwordEl = document.getElementById("password");
+      const msgEl = document.getElementById("msg");
+      const btn = document.getElementById("btnRegister");
+
+      function setMsg(type, text) {
+        msgEl.className = type === "ok" ? "ok" : "error";
+        msgEl.textContent = text;
+      }
+
+      btn.addEventListener("click", async () => {
+        msgEl.textContent = "";
+
+        const email = emailEl.value.trim();
+        const password = passwordEl.value;
+
+        if (!email || !password) {
+          setMsg("error", "Vui lòng nhập email và mật khẩu.");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Đang tạo...";
+
+        try {
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password
+          });
+
+          if (error) throw error;
+
+          // Tuỳ cấu hình Auth:
+          // - Có thể yêu cầu xác thực email -> user chưa active ngay
+          // - Trigger vẫn chạy khi user record được tạo trong auth.users
+          setMsg("ok", "Đăng ký thành công! Nếu dự án bật xác thực email, bạn cần xác minh qua email.");
+          console.log("signUp data:", data);
+        } catch (e) {
+          setMsg("error", e?.message || String(e));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Tạo tài khoản";
+        }
+      });
+    </script>
+  </body>
+</html>
